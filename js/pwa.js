@@ -27,10 +27,11 @@ export function initPwa({ isDirty }) {
   // ── 서비스워커 ──
   if (!('serviceWorker' in navigator)) return;
   const offline = $('#st-offline');
-  const markReady = () => { if (navigator.serviceWorker.controller) offline.hidden = false; };
+  // 활성 워커가 있다 = 설치 단계에서 앱 파일 전부를 캐시해 둠 → 오프라인으로 열 수 있음.
+  // ready는 등록 순서·이벤트 타이밍과 관계없이 활성 워커가 생기면 반드시 끝나므로 이것만 믿는다.
+  navigator.serviceWorker.ready.then(() => { offline.hidden = false; });
   let applying = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    markReady();
     if (applying) location.reload();
   });
 
@@ -67,18 +68,15 @@ export function initPwa({ isDirty }) {
       return; // 등록 실패(예: 파일로 직접 연 경우) — 온라인 기능은 그대로 동작
     }
     if (!reg) return;
-    markReady();
     const track = (w) => {
       if (!w) return;
       w.addEventListener('statechange', () => {
         if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(w);
-        if (w.state === 'activated') markReady();
       });
     };
     if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
     track(reg.installing);
     reg.addEventListener('updatefound', () => track(reg.installing));
-    navigator.serviceWorker.ready.then(markReady);
     // 앱을 열 때마다 새 버전 확인(오프라인이면 조용히 실패)
     reg.update().catch(() => {});
   };

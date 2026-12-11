@@ -1,5 +1,5 @@
 // 자동 생성 파일 — 직접 고치지 말고 'node tools/make-precache.mjs'로 다시 만드세요.
-self.PRECACHE_VERSION = 'ef9d581c0ff1';
+self.PRECACHE_VERSION = 'bb75b8098188';
 self.PRECACHE_LIST = [
   "./",
   "index.html",
