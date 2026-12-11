@@ -124,21 +124,37 @@
 
 ---
 
-## 부록 A. GitHub 웹에서 직접 올리는 법 (개발 도구 없이)
+## 부록 A. 직접 GitHub에 올려 배포하는 법 (명령어 없이)
 
-이 저장소를 내 계정으로 직접 올리고 싶을 때의 순서입니다.
+공개 저장소에는 **프로그램 코드만** 올라갑니다. 여러분의 PDF는 절대 올라가지 않습니다.
 
-1. https://github.com 에 로그인 → 오른쪽 위 **+** → **New repository**
-2. Repository name에 `light-pdf` 입력 → **Public** 선택 → **Create repository**
-3. 새 저장소 화면에서 **uploading an existing file** 링크를 누릅니다.
-4. 압축을 푼 `light-pdf` 폴더 **안의 내용 전부**(index.html, css, js, vendor, icons 등)를 브라우저 창에 끌어다 놓습니다. 파일이 많아 올라가는 데 1~2분 걸립니다.
-5. 아래 **Commit changes** 를 누릅니다.
-6. 저장소 위쪽 **Settings** → 왼쪽 **Pages**
-7. **Build and deployment** → Source: **Deploy from a branch** → Branch: **main**, 폴더: **/ (root)** → **Save**
-8. 1~3분 뒤 같은 화면 위쪽에 `https://<아이디>.github.io/light-pdf/` 주소가 나타납니다. 그 주소로 접속해 1번(설치)부터 하면 됩니다.
+### 방법 1 — GitHub Desktop (권장, 한 번에 올라감)
 
-> 공개 저장소에는 **프로그램 코드만** 올라갑니다. 여러분의 PDF는 절대 올라가지 않습니다.
-> `.nojekyll` 파일(이름이 점으로 시작)도 꼭 같이 올려야 합니다. 탐색기에서 안 보이면 '보기 → 숨긴 항목'을 켜세요.
+1. https://desktop.github.com 에서 GitHub Desktop을 설치하고 GitHub 계정으로 로그인합니다.
+2. **File → Add local repository** → `light-pdf` 폴더 선택 → **Add repository**
+3. 위쪽 **Publish repository** → Name: `light-pdf` → **Keep this code private 체크 해제** → **Publish repository**
+4. 아래 **'Pages 켜기'** 로 이어집니다.
+
+### 방법 2 — GitHub 웹에서 끌어다 놓기
+
+GitHub 웹 업로드는 **한 번에 100개 파일**까지만 받습니다. 그래서 `light-pdf-web-upload.zip`에는 **upload-1, upload-2, upload-3** 세 폴더로 나눠 두었습니다.
+
+1. zip 파일을 마우스 오른쪽 → **압축 풀기**
+2. https://github.com 에 로그인 → 오른쪽 위 **+** → **New repository**
+3. Repository name에 `light-pdf` 입력 → **Public** 선택 → **Create repository**
+4. 새 저장소 화면에서 **uploading an existing file** 링크를 누릅니다.
+5. 탐색기에서 **upload-1** 폴더를 열고 **Ctrl+A**로 안의 내용을 모두 선택 → 브라우저 창에 끌어다 놓기 → 다 올라가면 아래 **Commit changes**
+6. 저장소 첫 화면으로 돌아가 **Add file → Upload files** → **upload-2** 폴더 안의 내용(`vendor` 폴더)을 끌어다 놓기 → **Commit changes**
+7. 같은 방법으로 **upload-3** 폴더 안의 내용을 올립니다.
+8. 확인: 저장소에서 `vendor/pdfjs/cmaps` 폴더를 열었을 때 파일이 169개 있어야 합니다(한글 글꼴 정보).
+
+> 반드시 **폴더 안의 내용**을 끌어다 놓으세요. upload-1 폴더 자체를 끌면 주소가 달라져 앱이 열리지 않습니다.
+
+### Pages 켜기 (두 방법 공통)
+
+1. GitHub의 저장소 화면 위쪽 **Settings** → 왼쪽 **Pages**
+2. **Build and deployment** → Source: **Deploy from a branch** → Branch: **main**, 폴더: **/ (root)** → **Save**
+3. 1~3분 뒤 같은 화면 위쪽에 `https://<아이디>.github.io/light-pdf/` 주소가 나타납니다. 그 주소로 접속해 1번(설치)부터 하면 됩니다.
 
 ## 부록 B. 개발자용
 
