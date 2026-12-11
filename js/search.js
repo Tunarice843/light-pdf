@@ -1,7 +1,12 @@
 // 본문 검색(F-09): 입력 즉시 전체 검색, 모든 결과 강조, 현재 결과는 다른 색
 import { $, status } from './ui.js';
 
-const fold = (s) => s.toLowerCase();
+// 소문자로 바꾸되 글자 수는 그대로 둔다('İ'처럼 길이가 바뀌는 글자는 원래대로). 강조 위치가 어긋나지 않게.
+const fold = (s) => {
+  const lower = s.toLowerCase();
+  if (lower.length === s.length) return lower;
+  return Array.from(s, (c) => { const l = c.toLowerCase(); return l.length === c.length ? l : c; }).join('');
+};
 
 export class Search {
   constructor(viewer) {

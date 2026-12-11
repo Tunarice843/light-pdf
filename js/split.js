@@ -95,16 +95,19 @@ export class Split {
     if (isDisabled(this.saveBtn) || !this.plan || this.busy) return;
     const app = this.app;
     const plan = this.plan;
+    // 폴더 창이 떠 있는 동안 다시 누르면 '창이 이미 열려 있음' 오류가 나므로 먼저 막는다
+    this.busy = true;
+    setDisabled(this.saveBtn, true);
     let dir;
     try {
       dir = await pickDirectory(app.ctx.handle || undefined);
     } catch (e) {
+      this.busy = false;
+      this.update();
       this.#fail(e);
       return;
     }
-    if (!dir) return; // 취소
-    this.busy = true;
-    setDisabled(this.saveBtn, true);
+    if (!dir) { this.busy = false; this.update(); return; } // 취소
     const prog = $('#sp-progress');
     $('#sp-done').hidden = true;
     try {

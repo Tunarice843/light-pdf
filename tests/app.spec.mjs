@@ -162,10 +162,17 @@ test('T-05 페이지 번호 입력·PageDown·End로 이동, 스크롤 시 번�
   await gotoApp(page);
   await openViaButton(page, 'pages500.pdf');
   await expect(page.locator('#page-count')).toHaveText('/ 500');
+  // 열자마자 사이드바에서 1쪽이 현재 페이지로 표시됨(다른 문서를 다시 열어도 마찬가지)
+  await expect(page.locator('#thumbs .thumb.current .thumb-num')).toHaveText('1');
+  await openViaButton(page, 'pages10.pdf');
+  await expect(page.locator('#thumbs .thumb.current .thumb-num')).toHaveText('1');
+  await openViaButton(page, 'pages500.pdf');
+  await expect(page.locator('#thumbs .thumb.current .thumb-num')).toHaveText('1');
   await page.fill('#page-input', '120');
   await page.press('#page-input', 'Enter');
   await expect(page.locator('#page-input')).toHaveValue('120');
   await expect(page.locator('#st-page')).toHaveText('120 / 500쪽');
+  await expect(page.locator('#thumbs .thumb.current .thumb-num')).toHaveText('120');
   await expect(page.locator('#pages .page[data-index="119"] .textLayer')).toContainText('Page 120');
   await page.keyboard.press('PageDown');
   await expect(page.locator('#page-input')).toHaveValue('121');

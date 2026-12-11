@@ -28,6 +28,7 @@ class App {
     this.ctx = null;
     this.state = null;
     this.loading = false;
+    this.saving = false;
     this.viewer = new Viewer($('#viewer'), $('#pages'));
     this.thumbs = new Thumbnails($('#thumbs'), $('#thumb-drop-line'));
     this.search = new Search(this.viewer);
@@ -68,30 +69,37 @@ class App {
   }
 
   async openSource(src) {
+    // 확인 창·큰 파일 읽기 동안에도 다른 열기가 끼어들지 않게 처음부터 막는다
     if (this.loading) return;
-    if (this.dirty && !(await this.#confirmDiscard())) return;
-    let size = 0;
-    try { size = await files.sizeOf(src); } catch { /* 모름 */ }
-    if (size > BIG_FILE) {
-      const ok = await confirmBox({
-        title: '아주 큰 파일입니다',
-        message: `이 파일은 ${Math.round(size / 1048576)}MB입니다. 200MB가 넘는 파일은 느리거나 열리지 않을 수 있습니다. 그래도 열까요?`,
-        ok: '열기',
-      });
-      if (!ok) return;
-    }
+    this.loading = true;
     let data;
     try {
-      data = await files.normalizeSource(src);
-    } catch (e) {
-      status(friendlyError(e, '파일을 읽지 못했습니다. 다시 시도해 보세요.'), 'error', 10000);
-      return;
+      if (this.dirty && !(await this.#confirmDiscard())) return;
+      let size = 0;
+      try { size = await files.sizeOf(src); } catch { /* 모름 */ }
+      if (size > BIG_FILE) {
+        const ok = await confirmBox({
+          title: '아주 큰 파일입니다',
+          message: `이 파일은 ${Math.round(size / 1048576)}MB입니다. 200MB가 넘는 파일은 느리거나 열리지 않을 수 있습니다. 그래도 열까요?`,
+          ok: '열기',
+        });
+        if (!ok) return;
+      }
+      try {
+        data = await files.normalizeSource(src);
+      } catch (e) {
+        status(friendlyError(e, '파일을 읽지 못했습니다. 다시 시도해 보세요.'), 'error', 10000);
+        return;
+      }
+    } finally {
+      this.loading = false;
     }
     await this.openData(data, { skipConfirm: true });
   }
 
   /** 바이트에서 문서 열기. 실패하면 이전 문서를 그대로 둔다. */
   async openData({ name, bytes, handle }, { skipConfirm = false, keepPage = null } = {}) {
+    if (this.loading) return false;
     if (!skipConfirm && this.dirty && !(await this.#confirmDiscard())) return false;
     this.loading = true;
     status('여는 중…', 'info', 0);
@@ -191,11 +199,12 @@ class App {
 
   // ── 저장 ─────────────────────────────
   async save() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.saving) return; // 저장 창이 떠 있는 동안 Ctrl+S를 또 누른 경우
     if (!this.editable) { status(this.#lockReason(), 'warn'); return; }
     const ctx = this.ctx;
     const entries = this.state.pages.map((p) => ({ src: p.src, rot: p.rot }));
     const keep = this.viewer.current;
+    this.saving = true;
     try {
       const res = await files.saveAs(`${baseName(ctx.name)}_편집.pdf`, () => buildEditedPdf(ctx.bytes, entries), { startIn: ctx.handle || undefined });
       if (!res) return; // 취소: 아무 메시지 없이
@@ -204,6 +213,8 @@ class App {
     } catch (e) {
       const msg = friendlyError(e, MSG_SAVE_FAIL);
       if (msg) status(msg, 'error', 12000);
+    } finally {
+      this.saving = false;
     }
   }
 

@@ -495,7 +495,8 @@ export class Viewer extends EventTarget {
 
   #ensure(v) {
     const key = this.#keyFor(v);
-    if (v.key === key || v.pending === key) return;
+    // 같은 조건에서 이미 실패한 페이지는 스크롤할 때마다 다시 그리지 않는다
+    if (v.key === key || v.pending === key || v.errKey === key) return;
     this.#render(v, key);
   }
 
@@ -506,7 +507,7 @@ export class Viewer extends EventTarget {
     try {
       page = await this.ctx.getPage(v.src);
     } catch {
-      if (v.pending === key) { v.pending = null; this.#showError(v); }
+      if (v.pending === key) { v.pending = null; this.#showError(v, key); }
       return;
     }
     if (v.pending !== key || !this.ctx) return;
@@ -533,7 +534,7 @@ export class Viewer extends EventTarget {
       freeCanvas(canvas);
       if (isCancel(e) || v.pending !== key) return;
       v.pending = null;
-      this.#showError(v);
+      this.#showError(v, key);
       return;
     }
     if (v.task === task) v.task = null;
@@ -572,7 +573,8 @@ export class Viewer extends EventTarget {
     this.#emit('textlayer', { view: v });
   }
 
-  #showError(v) {
+  #showError(v, key) {
+    v.errKey = key;
     if (v.errorEl) return;
     const d = document.createElement('div');
     d.className = 'page-error';
@@ -589,6 +591,7 @@ export class Viewer extends EventTarget {
     if (v.textLayer) { v.textLayer.cancel(); v.textLayer = null; }
     if (v.textDiv) { v.textDiv.remove(); v.textDiv = null; }
     if (v.errorEl) { v.errorEl.remove(); v.errorEl = null; }
+    v.errKey = null;
     v.key = null;
     this.ctx?.pages.get(v.src)?.then((p) => { try { p.cleanup(); } catch { /* 렌더 중 */ } }, () => {});
   }

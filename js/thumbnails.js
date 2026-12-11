@@ -55,6 +55,8 @@ export class Thumbnails extends EventTarget {
     this.items.clear();
     this.el.replaceChildren();
     this.selected.clear();
+    this.anchorId = null;
+    this.currentId = null;
     this.queue = [];
     this.ctx = null;
     this.state = null;
@@ -102,6 +104,10 @@ export class Thumbnails extends EventTarget {
       it.num.textContent = String(i + 1);
       it.el.setAttribute('aria-label', `${i + 1}쪽`);
       it.index = i;
+      // 본문이 먼저 현재 페이지를 알려 와도(썸네일이 아직 없을 때) 표시가 빠지지 않게
+      const isCur = p.id === this.currentId;
+      it.el.classList.toggle('current', isCur);
+      if (isCur) it.el.setAttribute('aria-current', 'page'); else it.el.removeAttribute('aria-current');
       keep.add(p.id);
       frag.append(it.el);
       if (it.key && it.key !== this.#key(it)) { this.#release(it); if (it.visible) this.#enqueue(it); }
@@ -120,12 +126,12 @@ export class Thumbnails extends EventTarget {
     if (this.currentId === id) return;
     const prev = this.items.get(this.currentId);
     prev?.el.classList.remove('current');
+    prev?.el.removeAttribute('aria-current');
     this.currentId = id;
     const it = this.items.get(id);
     if (!it) return;
     it.el.classList.add('current');
     it.el.setAttribute('aria-current', 'page');
-    prev?.el.removeAttribute('aria-current');
     // 사이드바 안에서 보이도록
     const r = it.el.getBoundingClientRect();
     const cr = this.el.getBoundingClientRect();
@@ -288,7 +294,8 @@ export class Thumbnails extends EventTarget {
     if (this.busy) return;
     this.busy = true;
     try {
-      if (this.gate) { const g = this.gate; await g; if (this.gate === g) this.gate = null; }
+      // 기다리는 동안 다른 문서가 열려 gate가 바뀌면 새 gate도 기다린다
+      while (this.gate) { const g = this.gate; await g; if (this.gate === g) this.gate = null; }
       while (this.queue.length) {
         // 화면에 보이는 것 먼저
         const it = this.queue.shift();

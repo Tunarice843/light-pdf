@@ -22,7 +22,9 @@ export class Merge {
     this.listEl.addEventListener('click', (e) => {
       const b = e.target.closest('[data-remove]');
       if (!b) return;
-      this.items = this.items.filter((it) => it.key !== b.dataset.remove);
+      const gone = this.items.find((it) => it.key === b.dataset.remove);
+      if (gone?.thumbUrl) URL.revokeObjectURL(gone.thumbUrl);
+      this.items = this.items.filter((it) => it !== gone);
       this.#render();
     });
     this.dlg.addEventListener('close', () => {
@@ -133,6 +135,8 @@ export class Merge {
         it.pages = opened.pdf.numPages;
         it.status = 'ok';
         try { it.thumbUrl = await thumbFromPdf(opened.pdf, 0, 0); } catch { /* 썸네일 없음 */ }
+        // 읽는 동안 목록에서 빠졌거나 창이 닫혔으면 썸네일을 바로 버린다
+        if (it.thumbUrl && !this.items.includes(it)) { URL.revokeObjectURL(it.thumbUrl); it.thumbUrl = null; }
         await opened.pdf.loadingTask.destroy();
       } catch (e) {
         it.status = 'bad';
@@ -150,6 +154,7 @@ export class Merge {
     try {
       const page = await app.ctx.getPage(first.src);
       it.thumbUrl = await thumbFromPage(page, first.rot);
+      if (!this.items.includes(it)) { URL.revokeObjectURL(it.thumbUrl); it.thumbUrl = null; return; }
       this.#render();
     } catch { /* 무시 */ }
   }
