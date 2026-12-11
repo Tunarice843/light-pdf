@@ -651,13 +651,14 @@ test.describe('서비스워커', () => {
   });
 });
 
-test('T-17 앱 실행 중 외부 도메인 요청이 0건', async ({ page, context }) => {
+test('T-17 앱 실행 중 외부 도메인 요청이 0건', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL).origin + '/';
   const external = [];
   const all = [];
   context.on('request', (req) => {
     const u = req.url();
     all.push(u);
-    if (!/^(http:\/\/localhost:4173\/|blob:|data:)/.test(u)) external.push(u);
+    if (!u.startsWith(origin) && !/^(blob:|data:)/.test(u)) external.push(u);
   });
   await gotoApp(page);
   await openViaButton(page, 'korean.pdf');

@@ -175,4 +175,5 @@ light-pdf/
 - 로컬 실행: `node tools/serve.mjs` → http://localhost:4173/light-pdf/
 - 앱 파일을 고친 뒤에는 **반드시** `node tools/make-precache.mjs` 로 캐시 목록(precache-list.js)을 다시 만드세요. 버전이 바뀌어야 사용자에게 '새 버전' 안내가 뜹니다.
 - 테스트: `npm install` → `npm test` (샘플 PDF를 만들고 Playwright로 T-01~T-19, 성능 P-1~P-5 실행). 기본은 이 PC의 Edge로 실행하며, `PW_CHANNEL=chromium`으로 바꿀 수 있습니다.
+- 배포된 주소에서 검사: PowerShell에서 `$env:BASE_URL='https://tunarice843.github.io/light-pdf/'; npx playwright test tests/app.spec.mjs` (로컬 서버 없이 실제 주소로 T-01~T-19 실행)
 - 라이브러리 버전·라이선스: `vendor/VERSIONS.md`
