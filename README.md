@@ -6,7 +6,7 @@
 - **원본을 덮어쓰지 않습니다.** 저장은 항상 '다른 이름으로 저장' 창을 거칩니다.
 - 지원 환경: **Windows 10/11 + Microsoft Edge 또는 Chrome 최신 버전**
 
-**앱 주소: https://&lt;아이디&gt;.github.io/light-pdf/**
+**앱 주소: https://tunarice843.github.io/light-pdf/**
 
 ---
 
