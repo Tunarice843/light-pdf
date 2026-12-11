@@ -1,0 +1,17 @@
+{
+  "name": "light-pdf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "가벼운 PDF — 테스트·개발 도구 전용 (앱 실행에는 필요 없음)",
+  "type": "module",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "precache": "node tools/make-precache.mjs",
+    "fixtures": "node tests/make-fixtures.mjs",
+    "test": "node tests/make-fixtures.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  },
+  "license": "MIT"
+}

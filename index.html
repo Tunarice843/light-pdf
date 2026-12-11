@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>가벼운 PDF</title>
+  <meta name="description" content="PC 안에서만 동작하는 가벼운 PDF 뷰어·편집기">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="no-doc">
+  <header id="toolbar" role="toolbar" aria-label="도구 모음">
+    <div class="tb-group">
+      <button id="btn-sidebar" class="tb" data-icon="sidebar" data-tip="썸네일 보기/숨기기" aria-pressed="true"></button>
+      <button id="btn-open" class="tb" data-icon="open" data-tip="열기 (Ctrl+O)"></button>
+      <button id="btn-save" class="tb needs-doc needs-edit" data-icon="save" data-tip="다른 이름으로 저장 (Ctrl+S)"></button>
+      <button id="btn-print" class="tb needs-doc" data-icon="print" data-tip="인쇄 (Ctrl+P)"></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button id="btn-prev" class="tb needs-doc" data-icon="up" data-tip="이전 페이지 (PageUp)"></button>
+      <span class="page-box needs-doc">
+        <input id="page-input" type="text" inputmode="numeric" autocomplete="off" aria-label="페이지 번호" value="">
+        <span id="page-count">/ 0</span>
+      </span>
+      <button id="btn-next" class="tb needs-doc" data-icon="down" data-tip="다음 페이지 (PageDown)"></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button id="btn-zoom-out" class="tb needs-doc" data-icon="minus" data-tip="축소 (Ctrl+−)"></button>
+      <select id="zoom-select" class="needs-doc" aria-label="배율" data-tip="배율">
+        <option value="fit-width">폭 맞춤</option>
+        <option value="fit-page">한 페이지 맞춤</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="3">300%</option>
+        <option value="4">400%</option>
+        <option value="custom" hidden>100%</option>
+      </select>
+      <button id="btn-zoom-in" class="tb needs-doc" data-icon="zoomIn" data-tip="확대 (Ctrl+=)"></button>
+      <button id="btn-fit-width" class="tb needs-doc" data-icon="fitWidth" data-tip="폭 맞춤 (Ctrl+0)" aria-pressed="false"></button>
+      <button id="btn-fit-page" class="tb needs-doc" data-icon="fitPage" data-tip="한 페이지 맞춤" aria-pressed="false"></button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="tb-group">
+      <button id="btn-rot-left" class="tb needs-doc needs-edit" data-icon="rotL" data-tip="왼쪽으로 회전 (Ctrl+[)"></button>
+      <button id="btn-rot-right" class="tb needs-doc needs-edit" data-icon="rotR" data-tip="오른쪽으로 회전 (Ctrl+])"></button>
+      <button id="btn-rot-menu" class="tb tb-narrow-caret needs-doc needs-edit" data-icon="caret" data-tip="전체 회전" aria-haspopup="menu"></button>
+    </div>
+    <div class="tb-sep edit-sep"></div>
+    <div class="tb-group edit-group">
+      <button id="btn-merge" class="tb tb-text needs-merge" data-icon="merge" data-tip="여러 PDF 합치기"><span>합치기</span></button>
+      <button id="btn-extract" class="tb tb-text needs-doc needs-edit" data-icon="extract" data-tip="일부 페이지 추출"><span>추출</span></button>
+      <button id="btn-split" class="tb tb-text needs-doc needs-edit" data-icon="split" data-tip="PDF 나누기"><span>나누기</span></button>
+    </div>
+    <button id="btn-more" class="tb more-btn" data-icon="more" data-tip="더보기" aria-haspopup="menu"></button>
+    <div class="tb-spacer"></div>
+    <div id="doc-title" class="doc-title" aria-live="polite"><span id="doc-name"></span><span id="doc-dirty" hidden>● 수정됨</span></div>
+    <div class="tb-spacer"></div>
+    <button id="btn-search" class="tb needs-doc" data-icon="search" data-tip="검색 (Ctrl+F)"></button>
+  </header>
+
+  <div id="main">
+    <aside id="sidebar" aria-label="페이지 썸네일">
+      <div id="thumbs" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="페이지 목록"></div>
+      <div id="thumb-drop-line" hidden></div>
+    </aside>
+    <section id="viewer-wrap">
+      <div id="viewer" tabindex="-1" aria-label="문서">
+        <div id="pages"></div>
+      </div>
+      <div id="empty">
+        <div class="empty-card">
+          <div class="empty-icon" data-icon="doc"></div>
+          <p class="empty-msg">PDF를 끌어다 놓거나 열기를 누르세요</p>
+          <div class="empty-actions">
+            <button id="empty-open" class="btn btn-primary btn-lg" data-icon="open"><span>PDF 열기</span></button>
+            <button id="empty-merge" class="btn btn-lg" data-icon="merge"><span>합치기</span></button>
+          </div>
+          <button id="btn-install" class="btn btn-link" data-icon="install" hidden><span>앱 설치</span></button>
+          <p class="empty-note">파일은 이 PC 밖으로 나가지 않습니다. 인터넷 없이도 동작합니다.</p>
+        </div>
+      </div>
+      <div id="searchbar" role="search" hidden>
+        <input id="search-input" type="search" placeholder="문서에서 찾기" aria-label="검색어" autocomplete="off" spellcheck="false">
+        <span id="search-count" aria-live="polite"></span>
+        <button id="search-prev" class="tb tb-sm" data-icon="up" data-tip="이전 결과 (Shift+Enter)"></button>
+        <button id="search-next" class="tb tb-sm" data-icon="down" data-tip="다음 결과 (Enter)"></button>
+        <button id="search-close" class="tb tb-sm" data-icon="close" data-tip="닫기 (Esc)"></button>
+      </div>
+    </section>
+  </div>
+
+  <footer id="statusbar">
+    <span id="st-page"></span>
+    <span id="st-zoom"></span>
+    <span id="st-msg" aria-live="polite"></span>
+    <span class="st-spacer"></span>
+    <button id="st-update" class="st-link" hidden>새 버전 적용</button>
+    <span id="st-offline" hidden>● 오프라인 사용 가능</span>
+  </footer>
+
+  <div id="drop-overlay" hidden><div class="drop-box">여기에 놓아서 열기</div></div>
+
+  <!-- 메뉴 -->
+  <div id="menu" class="menu" role="menu" hidden></div>
+
+  <!-- 암호 입력 -->
+  <dialog id="dlg-password" class="dlg dlg-sm" aria-labelledby="pw-title">
+    <form method="dialog" class="dlg-body">
+      <h2 id="pw-title">암호가 필요한 PDF</h2>
+      <p id="pw-desc">이 문서를 열려면 암호를 입력하세요.</p>
+      <input id="pw-input" type="password" autocomplete="off" aria-label="암호">
+      <p id="pw-error" class="err" hidden>암호가 틀렸습니다. 다시 입력하세요.</p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="submit" id="pw-ok" class="btn btn-primary">열기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 확인 창 -->
+  <dialog id="dlg-confirm" class="dlg dlg-sm" aria-labelledby="cf-title">
+    <div class="dlg-body">
+      <h2 id="cf-title"></h2>
+      <p id="cf-desc"></p>
+      <div class="dlg-actions">
+        <button type="button" id="cf-cancel" class="btn">취소</button>
+        <button type="button" id="cf-ok" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 병합 -->
+  <dialog id="dlg-merge" class="dlg dlg-lg" aria-labelledby="mg-title">
+    <div class="dlg-body">
+      <div class="dlg-head">
+        <h2 id="mg-title">여러 PDF 합치기</h2>
+        <button type="button" class="tb tb-sm" data-icon="close" data-close data-tip="닫기 (Esc)"></button>
+      </div>
+      <p class="hint">파일을 추가하거나 이 창에 끌어다 놓으세요. 끌어서 순서를 바꿀 수 있습니다.</p>
+      <ol id="mg-list" class="file-list"></ol>
+      <div id="mg-empty" class="list-empty">아직 추가한 파일이 없습니다.</div>
+      <p id="mg-error" class="err" hidden></p>
+      <div id="mg-progress" class="progress" hidden><div class="bar"></div><span class="label"></span></div>
+      <p id="mg-done" class="ok" hidden></p>
+      <div class="dlg-actions">
+        <button type="button" id="mg-add" class="btn" data-icon="plus"><span>파일 추가</span></button>
+        <span class="grow"></span>
+        <button type="button" id="mg-open-result" class="btn" hidden>합친 파일 열기</button>
+        <button type="button" id="mg-save" class="btn btn-primary">합쳐서 저장</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 추출 -->
+  <dialog id="dlg-extract" class="dlg dlg-md" aria-labelledby="ex-title">
+    <div class="dlg-body">
+      <div class="dlg-head">
+        <h2 id="ex-title">일부 페이지 추출</h2>
+        <button type="button" class="tb tb-sm" data-icon="close" data-close data-tip="닫기 (Esc)"></button>
+      </div>
+      <label for="ex-input" class="field-label">추출할 페이지 (전체 <span id="ex-total">0</span>쪽)</label>
+      <input id="ex-input" type="text" autocomplete="off" spellcheck="false" placeholder="예: 1-3, 5, 8-10">
+      <p id="ex-msg" class="field-msg"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="button" id="ex-save" class="btn btn-primary">추출해서 저장</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 나누기 -->
+  <dialog id="dlg-split" class="dlg dlg-md" aria-labelledby="sp-title">
+    <div class="dlg-body">
+      <div class="dlg-head">
+        <h2 id="sp-title">PDF 나누기</h2>
+        <button type="button" class="tb tb-sm" data-icon="close" data-close data-tip="닫기 (Esc)"></button>
+      </div>
+      <p class="hint">전체 <span id="sp-total">0</span>쪽</p>
+      <div class="radio-rows">
+        <label class="radio-row"><input type="radio" name="sp-mode" value="every" checked>
+          <span><input id="sp-every" type="number" min="1" value="10" aria-label="쪽 수">쪽씩 나누기</span></label>
+        <label class="radio-row"><input type="radio" name="sp-mode" value="ranges">
+          <span>범위별 나누기 <input id="sp-ranges" type="text" autocomplete="off" spellcheck="false" placeholder="예: 1-3 / 4-10 / 11-20" aria-label="범위"></span></label>
+        <label class="radio-row"><input type="radio" name="sp-mode" value="single">
+          <span>한 쪽씩 나누기</span></label>
+      </div>
+      <p id="sp-msg" class="field-msg"></p>
+      <ul id="sp-preview" class="name-list"></ul>
+      <div id="sp-progress" class="progress" hidden><div class="bar"></div><span class="label"></span></div>
+      <p id="sp-done" class="ok" hidden></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>닫기</button>
+        <button type="button" id="sp-save" class="btn btn-primary">폴더를 골라 저장</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 인쇄 준비 -->
+  <dialog id="dlg-print" class="dlg dlg-sm" aria-labelledby="pr-title">
+    <div class="dlg-body">
+      <h2 id="pr-title">인쇄 준비 중</h2>
+      <div id="pr-progress" class="progress"><div class="bar"></div><span class="label"></span></div>
+      <div class="dlg-actions">
+        <button type="button" id="pr-cancel" class="btn">취소</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 업데이트 -->
+  <dialog id="dlg-update" class="dlg dlg-sm" aria-labelledby="up-title">
+    <div class="dlg-body">
+      <h2 id="up-title">새 버전이 있습니다</h2>
+      <p id="up-desc">지금 적용하면 앱이 다시 열립니다.</p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>나중에</button>
+        <button type="button" id="up-apply" class="btn btn-primary">지금 적용</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="tooltip" role="tooltip" hidden></div>
+  <div id="print-root" aria-hidden="true"></div>
+  <input id="file-fallback" type="file" accept=".pdf,application/pdf" hidden>
+</body>
+</html>
