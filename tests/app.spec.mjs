@@ -593,12 +593,18 @@ test('T-15 인쇄 버튼 → 페이지 수만큼 인쇄용 이미지 생성 후 
 test.describe('서비스워커', () => {
   test.use({ serviceWorkers: 'allow' });
 
+  // 서비스워커 활성화(=앱 파일 214개 캐시 완료)를 실제로 기다린다.
+  // waitForFunction에 async 함수를 넘기면 Promise 자체가 참으로 판정돼 기다리지 않으므로 expect.poll을 쓴다.
+  // 배포 직후 CDN이 차가우면 캐시에 수십 초 걸릴 수 있다.
+  const waitSwActive = (p, { controlled = false } = {}) => expect.poll(() => p.evaluate(async (controlled) => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return !!(reg?.active && (!controlled || navigator.serviceWorker.controller));
+  }, controlled), { timeout: 120_000, intervals: [250, 500, 1000] }).toBe(true);
+
   test('T-16 서비스워커 등록 후 네트워크를 끄고 새로고침해도 앱이 열리고 한글 PDF가 표시됨', async ({ page, context }) => {
+    test.setTimeout(240_000);
     await gotoApp(page);
-    await page.waitForFunction(async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      return !!(reg?.active && navigator.serviceWorker.controller);
-    }, null, { timeout: 60_000 });
+    await waitSwActive(page, { controlled: true });
     await expect(page.locator('#st-offline')).toBeVisible();
     const cached = await page.evaluate(async () => {
       const keys = await caches.keys();
@@ -619,6 +625,7 @@ test.describe('서비스워커', () => {
   });
 
   test('T-19 매니페스트 검사: 설치 가능 조건 충족, file_handlers에 .pdf 포함', async ({ page, context, browserName }) => {
+    test.setTimeout(240_000);
     await gotoApp(page);
     const m = await page.evaluate(async () => (await fetch('manifest.webmanifest')).json());
     expect(m.name).toBe('가벼운 PDF');
@@ -644,7 +651,7 @@ test.describe('서비스워커', () => {
     try {
       const p = persistent.pages()[0] || (await persistent.newPage());
       await p.goto(page.url());
-      await p.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, null, { timeout: 60_000 });
+      await waitSwActive(p);
       const cdp = await persistent.newCDPSession(p);
       const { url, errors } = await cdp.send('Page.getAppManifest');
       expect(url).toMatch(/manifest\.webmanifest$/);

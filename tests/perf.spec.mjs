@@ -9,13 +9,16 @@ test.describe('성능', () => {
 
   test('P-1 앱 처음 표시(설치 후) 1초 이내', async ({ page }) => {
     await gotoApp(page);
-    await page.waitForFunction(async () => !!navigator.serviceWorker.controller, null, { timeout: 60_000 });
+    // async 함수는 Promise가 참으로 판정돼 기다리지 않으므로 동기 함수로 기다린다
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60_000 });
     const t0 = Date.now();
     await page.reload();
     await expect(page.locator('#empty .empty-card')).toBeVisible();
     await page.waitForFunction(() => !!window.__lightPdf);
     const ms = Date.now() - t0;
     const nav = await page.evaluate(() => Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd));
+    // 다시 연 화면이 설치된 서비스워커(캐시)에서 나왔는지
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     note(`다시 열기 ${ms}ms (DOMContentLoaded ${nav}ms)`);
     console.log(`P-1 ${ms}ms`);
     expect(ms).toBeLessThan(1000);
